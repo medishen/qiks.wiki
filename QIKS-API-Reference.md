@@ -425,17 +425,7 @@ This enables QIKS to interact with your custom storage backend seamlessly, provi
 ---
 
 ## **CacheTools**
-Utility class providing advanced operations:
-
-```ts
-class CacheTools<K, V> {
-  batchOps: BatchOps<K, V>        // Bulk operations
-  functional: Functional<K, V>    // FP-style methods
-  serialization: Serialization<K, V>  // Serialization utils
-  fileOps: FileOps<K, V>          // File system integration
-  cloner: Cloner<K, V>            // Deep cloning utilities
-}
-```
+These powerful tools are accessible through any QIKS cache instance via the `.cacheTools` property. 
 
 **Methods**  
 - `batchOps` - Bulk operations like setting or deleting multiple entries at once.
