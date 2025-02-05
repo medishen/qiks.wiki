@@ -289,22 +289,150 @@ The `EventType` enum defines all the events that QIKS supports. Each event corre
 
 ### **StorageAdapter&lt;K, V&gt;**
 
-Interface for custom storage implementations:
+The `StorageAdapter<K, V>` interface is a blueprint for creating custom storage backends in QIKS. This allows developers to implement and integrate their own storage solutions (such as databases, file systems, or custom in-memory stores) by adhering to the core API that the `Qiks` cache system relies on. 
+
+By implementing this interface, you can extend the default functionality of QIKS caching and tailor the storage layer to meet the specific needs of your application, such as adding advanced features like snapshot management, serialization, metrics tracking, or optimized storage techniques.
+
+The interface defines several key methods that any custom storage adapter must implement:
 
 ```ts
 interface StorageAdapter<K, V> {
-  set(key: K, value: V): void
-  get(key: K): V | undefined
-  has(key: K): boolean
-  delete(key: K): void
-  clear(): void
-  size(): number
-  keys(): IterableIterator<K>
-  entries(): IterableIterator<[K, V]>
-  values(): IterableIterator<V>
-  forEach(callback: (value: V, key: K) => void): void
+  /**
+   * Sets a value in the storage for a given key.
+   * @param key - The key to store the value under.
+   * @param value - The value to store.
+   */
+  set(key: K, value: V): void;
+
+  /**
+   * Retrieves the value for a given key.
+   * @param key - The key to look up in the storage.
+   * @returns The stored value, or undefined if the key is not present.
+   */
+  get(key: K): V | undefined;
+
+  /**
+   * Deletes the value for a given key.
+   * @param key - The key to remove from the storage.
+   */
+  delete(key: K): void;
+
+  /**
+   * Checks if the storage contains a value for the given key.
+   * @param key - The key to check in the storage.
+   * @returns True if the key exists, otherwise false.
+   */
+  has(key: K): boolean;
+
+  /**
+   * Returns an iterator over the keys in the storage.
+   * @returns An iterator over the keys stored in the storage.
+   */
+  keys(): IterableIterator<K>;
+
+  /**
+   * Returns an iterator over the entries (key-value pairs) in the storage.
+   * @returns An iterator over the entries in the storage.
+   */
+  entries(): IterableIterator<[K, V]>;
+
+  /**
+   * Clears all entries in the storage.
+   */
+  clear(): void;
+
+  /**
+   * Returns the number of entries in the storage.
+   * @returns The total number of entries in the storage.
+   */
+  size(): number;
+
+  /**
+   * Returns an iterator over the values in the storage.
+   * @returns An iterator over the values stored in the storage.
+   */
+  values(): IterableIterator<V>;
+
+  /**
+   * Executes a function for each entry in the storage.
+   * @param callback - The function to execute for each entry in the storage. Receives value, key, and the adapter itself.
+   */
+  forEach(callback: (value: V, key: K, storage: StorageAdapter<K, V>) => void): void;
 }
 ```
+
+#### **How to Implement a Custom Storage Adapter**
+
+To create a custom storage adapter, simply define a class that implements the `StorageAdapter<K, V>` interface and provides concrete implementations of each method. You can tailor these implementations to suit your requirements—whether you're using an in-memory `Map`, a custom database, or any other storage medium.
+
+For example, here's a basic implementation of a custom adapter using an in-memory `Map`:
+
+```ts
+export class MapCustomStorage<K, V> implements StorageAdapter<K, V> {
+  private storage: Map<K, V>;
+
+  constructor() {
+    this.storage = new Map();
+  }
+
+  get(key: K): V | undefined {
+    return this.storage.get(key);
+  }
+
+  set(key: K, value: V): void {
+    this.storage.set(key, value);
+  }
+
+  has(key: K): boolean {
+    return this.storage.has(key);
+  }
+
+  keys(): IterableIterator<K> {
+    return this.storage.keys();
+  }
+
+  size(): number {
+    return this.storage.size;
+  }
+
+  clear(): void {
+    this.storage.clear();
+  }
+
+  delete(key: K): void {
+    this.storage.delete(key);
+  }
+
+  entries(): IterableIterator<[K, V]> {
+    return this.storage.entries();
+  }
+
+  forEach(callback: (value: V, key: K, storage: StorageAdapter<K, V>) => void): void {
+    this.storage.forEach((value, key) => {
+      callback(value, key, this);
+    });
+  }
+
+  values(): IterableIterator<V> {
+    return this.storage.values();
+  }
+}
+```
+
+#### **Using the Custom Storage Adapter**
+
+Once you've created your custom storage class, you can use it by passing an instance of your adapter to the `Qiks` cache configuration. This allows the cache to use your custom storage solution instead of the default in-memory store.
+
+For instance, you can configure QIKS to use the `MapCustomStorage` as follows:
+
+```ts
+const cache = new Qiks<string, any>({
+  adapter: new MapCustomStorage(),
+  storage: 'custom', // Specify 'custom' storage type
+});
+```
+
+This enables QIKS to interact with your custom storage backend seamlessly, providing full cache functionality while leveraging your custom storage logic.
 
 ---
 
