@@ -56,15 +56,127 @@ forEach(callback: (value: V, key: K, cache: CacheStore<K, V>) => void): void
 
 These methods allow you to iterate over the keys, entries, and values of the cache, or apply a callback to each entry.
 
-#### **Event Methods**
-```ts
-on<T extends EventType>(event: T, listener: EventCallback<T, K, V>): void
-off<T extends EventType>(event: T, listener: EventCallback<T, K, V>): void
-getListeners(event: EventType): Function[]
-getAllEvents(): Map<EventType, Function[]>
-```
+## **Event System**
 
-These methods are used for adding, removing, and retrieving event listeners. You can hook into various cache events, such as when an item is set or deleted.
+### **EventType**
+The `EventType` enum defines all the events that QIKS supports. Each event corresponds to a specific cache operation, lifecycle event, or system change. These events can be hooked into by subscribing to them with the `on()` method and can be unsubscribed using the `off()` method. When an event is triggered, a payload (data related to the event) is passed to the listener function.
+
+###### **Core Operations Events**
+- **Set** (`cache:item:set`): Triggered when an item is added to the cache.
+  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
+  - The listener receives the key of the added item and the cache entry containing the value.
+
+- **Get** (`cache:item:get`): Triggered when an item is retrieved from the cache.
+  - **Payload**: `{ key: K; entry?: CacheEntry<K, V> }`
+  - The listener receives the key of the retrieved item and, optionally, the cache entry if it exists. If the item is not found, the `entry` may be `undefined`.
+
+- **Delete** (`cache:item:delete`): Triggered when an item is deleted from the cache.
+  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
+  - The listener receives the key and the deleted cache entry.
+
+- **Expire** (`cache:item:expire`): Triggered when an item expires and is removed from the cache.
+  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
+  - The listener receives the key and the expired cache entry.
+
+###### **State Changes Events**
+- **Change** (`cache:item:change`): Triggered when an item is changed in the cache (e.g., updated or replaced).
+  - **Payload**: `{ key: K; oldEntry?: CacheEntry<K, V>; newEntry: CacheEntry<K, V> }`
+  - The listener receives the key, the old cache entry (if available), and the updated cache entry.
+
+- **Update** (`cache:item:updated`): A general update event triggered when any item is updated in the cache.
+  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
+  - The listener receives the key and the updated cache entry.
+
+- **Rebuild** (`cache:rebuilding`): Triggered when the cache is being rebuilt, such as after a cache invalidation or system restart.
+  - **Payload**: `{ entries: Array<[K, CacheEntry<K, V>]> }`
+  - The listener receives an array of cache entries that are being rebuilt.
+
+###### **Cache Hit/Miss Events**
+- **Miss** (`cache:missed`): Triggered when a cache miss occurs (an item is not found in the cache).
+  - **Payload**: `{ key: K }`
+  - The listener receives the key of the missed cache item.
+
+- **Hit** (`cache:hit`): Triggered when an item is successfully found in the cache.
+  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
+  - The listener receives the key and the cache entry for the item found.
+
+###### **Cache Management Events**
+- **Clear** (`cache:cleared`): Triggered when the entire cache is cleared (either manually or automatically).
+  - **Payload**: `{ entries: Array<[K, CacheEntry<K, V>]> }`
+  - The listener receives an array of all the entries that were cleared from the cache.
+
+###### **Error Events**
+- **OperationError** (`cache:error:operation`): Triggered when an error occurs during a cache operation (e.g., read/write failure).
+  - **Payload**: `{ key?: K; message: string | Error }`
+  - The listener receives the key (if available) and an error message or `Error` object describing the operation failure.
+
+- **CriticalFailure** (`cache:error:critical`): Triggered on critical failures, such as data corruption or catastrophic issues with the cache system.
+  - **Payload**: `{ error: Error }`
+  - The listener receives the `Error` object describing the critical failure.
+
+###### **Debugging and Metrics Events**
+- **StatisticsUpdated** (`cache:stats:updated`): Triggered when the cache statistics are updated, such as hit rate or eviction counts.
+  - **Payload**: `{ stats: Record<string, number> }`
+  - The listener receives an object containing the updated cache statistics (e.g., hit rate, eviction count).
+
+###### **General Error Event**
+- **Error** (`error`): A general error event that can be triggered manually to report any unexpected issues.
+  - **Payload**: `{ message: string | Error }`
+  - The listener receives an error message or an `Error` object describing the problem.
+
+##### **Event Methods in QIKS**
+
+- **`on<T extends EventType>(event: T, listener: EventCallback<T, K, V>)`**  
+  Registers an event listener for a specific event. The listener will be triggered when the specified event occurs, and it will receive the corresponding payload.
+  
+  **Parameters**:  
+  - `event`: The event type to listen to (e.g., `EventType.Set`).
+  - `listener`: The callback function to invoke when the event is triggered.
+
+  **Example**:
+  ```ts
+  cache.on(EventType.Set, ({ key, entry }) => {
+    console.log(`Item set with key: ${key}, value: ${entry.value}`);
+  });
+  ```
+
+- **`off<T extends EventType>(event: T, listener: EventCallback<T, K, V>)`**  
+  Unregisters an event listener for a specific event. This will stop the listener from being triggered when the event occurs.
+
+  **Parameters**:  
+  - `event`: The event type to stop listening for (e.g., `EventType.Set`).
+  - `listener`: The callback function to remove from the event listener queue.
+
+  **Example**:
+  ```ts
+  cache.off(EventType.Set, myListener);
+  ```
+
+- **`getListeners(event: EventType)`**  
+  Returns all the listeners that are registered for a specific event.
+
+  **Parameters**:  
+  - `event`: The event type to get the listeners for (e.g., `EventType.Set`).
+
+  **Returns**:  
+  - An array of listeners registered for the specified event.
+
+  **Example**:
+  ```ts
+  const listeners = cache.getListeners(EventType.Set);
+  ```
+
+- **`getAllEvents()`**  
+  Returns all events that currently have registered listeners.
+
+  **Returns**:  
+  - A map where the keys are event types, and the values are arrays of listeners for each event.
+
+  **Example**:
+  ```ts
+  const allEvents = cache.getAllEvents();
+  ```
+---
 
 #### **Advanced Methods**
 ```ts
@@ -160,130 +272,6 @@ interface QueryOptions<K> {
 
 ---
 
-## **Event System**
-
-### **EventType**
-The event system in QIKS allows you to listen to various cache operations, lifecycle changes, hits and misses, errors, and more. By using the `on()` and `off()` methods, users can register and deregister event listeners, providing real-time updates and control over cache operations.
-
-### **EventType**
-The `EventType` enum defines all the events that QIKS supports. Each event corresponds to a specific cache operation, lifecycle event, or system change. These events can be hooked into by subscribing to them with the `on()` method and can be unsubscribed using the `off()` method. When an event is triggered, a payload (data related to the event) is passed to the listener function.
-
-#### **Core Operations Events**
-- **Set** (`cache:item:set`): Triggered when an item is added to the cache.
-  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
-  - The listener receives the key of the added item and the cache entry containing the value.
-
-- **Get** (`cache:item:get`): Triggered when an item is retrieved from the cache.
-  - **Payload**: `{ key: K; entry?: CacheEntry<K, V> }`
-  - The listener receives the key of the retrieved item and, optionally, the cache entry if it exists. If the item is not found, the `entry` may be `undefined`.
-
-- **Delete** (`cache:item:delete`): Triggered when an item is deleted from the cache.
-  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
-  - The listener receives the key and the deleted cache entry.
-
-- **Expire** (`cache:item:expire`): Triggered when an item expires and is removed from the cache.
-  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
-  - The listener receives the key and the expired cache entry.
-
-#### **State Changes Events**
-- **Change** (`cache:item:change`): Triggered when an item is changed in the cache (e.g., updated or replaced).
-  - **Payload**: `{ key: K; oldEntry?: CacheEntry<K, V>; newEntry: CacheEntry<K, V> }`
-  - The listener receives the key, the old cache entry (if available), and the updated cache entry.
-
-- **Update** (`cache:item:updated`): A general update event triggered when any item is updated in the cache.
-  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
-  - The listener receives the key and the updated cache entry.
-
-- **Rebuild** (`cache:rebuilding`): Triggered when the cache is being rebuilt, such as after a cache invalidation or system restart.
-  - **Payload**: `{ entries: Array<[K, CacheEntry<K, V>]> }`
-  - The listener receives an array of cache entries that are being rebuilt.
-
-#### **Cache Hit/Miss Events**
-- **Miss** (`cache:missed`): Triggered when a cache miss occurs (an item is not found in the cache).
-  - **Payload**: `{ key: K }`
-  - The listener receives the key of the missed cache item.
-
-- **Hit** (`cache:hit`): Triggered when an item is successfully found in the cache.
-  - **Payload**: `{ key: K; entry: CacheEntry<K, V> }`
-  - The listener receives the key and the cache entry for the item found.
-
-#### **Cache Management Events**
-- **Clear** (`cache:cleared`): Triggered when the entire cache is cleared (either manually or automatically).
-  - **Payload**: `{ entries: Array<[K, CacheEntry<K, V>]> }`
-  - The listener receives an array of all the entries that were cleared from the cache.
-
-#### **Error Events**
-- **OperationError** (`cache:error:operation`): Triggered when an error occurs during a cache operation (e.g., read/write failure).
-  - **Payload**: `{ key?: K; message: string | Error }`
-  - The listener receives the key (if available) and an error message or `Error` object describing the operation failure.
-
-- **CriticalFailure** (`cache:error:critical`): Triggered on critical failures, such as data corruption or catastrophic issues with the cache system.
-  - **Payload**: `{ error: Error }`
-  - The listener receives the `Error` object describing the critical failure.
-
-#### **Debugging and Metrics Events**
-- **StatisticsUpdated** (`cache:stats:updated`): Triggered when the cache statistics are updated, such as hit rate or eviction counts.
-  - **Payload**: `{ stats: Record<string, number> }`
-  - The listener receives an object containing the updated cache statistics (e.g., hit rate, eviction count).
-
-#### **General Error Event**
-- **Error** (`error`): A general error event that can be triggered manually to report any unexpected issues.
-  - **Payload**: `{ message: string | Error }`
-  - The listener receives an error message or an `Error` object describing the problem.
-
-### **Event Methods in QIKS**
-
-- **`on<T extends EventType>(event: T, listener: EventCallback<T, K, V>)`**  
-  Registers an event listener for a specific event. The listener will be triggered when the specified event occurs, and it will receive the corresponding payload.
-  
-  **Parameters**:  
-  - `event`: The event type to listen to (e.g., `EventType.Set`).
-  - `listener`: The callback function to invoke when the event is triggered.
-
-  **Example**:
-  ```ts
-  cache.on(EventType.Set, ({ key, entry }) => {
-    console.log(`Item set with key: ${key}, value: ${entry.value}`);
-  });
-  ```
-
-- **`off<T extends EventType>(event: T, listener: EventCallback<T, K, V>)`**  
-  Unregisters an event listener for a specific event. This will stop the listener from being triggered when the event occurs.
-
-  **Parameters**:  
-  - `event`: The event type to stop listening for (e.g., `EventType.Set`).
-  - `listener`: The callback function to remove from the event listener queue.
-
-  **Example**:
-  ```ts
-  cache.off(EventType.Set, myListener);
-  ```
-
-- **`getListeners(event: EventType)`**  
-  Returns all the listeners that are registered for a specific event.
-
-  **Parameters**:  
-  - `event`: The event type to get the listeners for (e.g., `EventType.Set`).
-
-  **Returns**:  
-  - An array of listeners registered for the specified event.
-
-  **Example**:
-  ```ts
-  const listeners = cache.getListeners(EventType.Set);
-  ```
-
-- **`getAllEvents()`**  
-  Returns all events that currently have registered listeners.
-
-  **Returns**:  
-  - A map where the keys are event types, and the values are arrays of listeners for each event.
-
-  **Example**:
-  ```ts
-  const allEvents = cache.getAllEvents();
-  ```
----
 
 ## **Storage Adapters**
 
