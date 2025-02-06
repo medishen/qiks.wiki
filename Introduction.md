@@ -46,7 +46,7 @@ console.log(usersCache.get('123')); // { name: 'Alice' }
 Control how cache entries are removed when memory is full. Supported policies include:  
 - **LRU (Least Recently Used)**  
 - **LFU (Least Frequently Used)**  
-- **FIFO (First In, First Out)**  
+- **MRU (Most Recently Used)**  
 
 ### **5. Event-Driven Caching**  
 Listen for changes in cache state with event hooks.  
