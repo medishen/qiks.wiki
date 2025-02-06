@@ -70,7 +70,7 @@ cache.get('user3'); // null, because user3 depends on user1
 Retrieve or delete multiple keys using patterns.  
 
 ```ts
-cache.keys('user:*'); // Returns all keys starting with 'user:'
+cache.get('user:*'); // Returns all keys starting with 'user:'
 ```  
 ## Getting Started  
 
